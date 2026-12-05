@@ -284,6 +284,8 @@ export interface Preferences {
   locale: Locale;
 }
 export interface Workspace {
+  /** Navigation context only; module readers supply complete catalogs and totals. */
+  pipeline_bootstrap?: boolean;
   mail_binding_contract_version?: 1 | 2;
   brand_guards_ready?: boolean;
   mail_access?: Record<string, { area: Area; can_write: boolean }>;

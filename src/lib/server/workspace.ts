@@ -12,9 +12,12 @@ import { crmExtensionsReady } from "./crm-readiness";
 import { loadWorkspaceMail } from "./workspace-mail";
 import { loadWorkspaceMailFiles } from "./workspace-mail-files";
 import { loadOpportunitySignals } from "./opportunity-signals";
+import { readRequestFetch } from "./read-request-fetch";
 export async function loadWorkspace(
   params = new URLSearchParams(),
+  signal?: AbortSignal,
 ): Promise<Workspace> {
+  const fetchRead = readRequestFetch(signal);
   const started = performance.now();
   const reads = new Map<
     string,
@@ -32,7 +35,7 @@ export async function loadWorkspace(
         const operation = /^[a-z_]+$/.test(resource) ? resource : "other";
         const before = performance.now();
         try {
-          return await fetch(input, init);
+          return await fetchRead(input, init);
         } finally {
           const ms = Math.round(performance.now() - before);
           const sample = reads.get(operation) || {
@@ -101,6 +104,10 @@ export async function readWorkspace(
   const owner = uuid("owner");
   const campaign = uuid("campaign");
   const caseId = uuid("case");
+  const bootstrap =
+    !caseId &&
+    params.get("view") === "pipeline" &&
+    params.get("bootstrap") === "1";
   const days = Number(params.get("period"));
   const since =
     days > 0
@@ -238,7 +245,7 @@ export async function readWorkspace(
     leadResponse,
   ] = await Promise.all([
     readinessPromise,
-    preparing
+    preparing || bootstrap
       ? Promise.resolve({ data: [], count: 0, error: null })
       : query.range(page * 100, page * 100 + 99),
     readStats(),
@@ -309,6 +316,11 @@ export async function readWorkspace(
   ]);
   const entries = await Promise.all(
     queries.map(async ([key, table]) => {
+      if (
+        bootstrap &&
+        !["profiles", "accounts", "imports", "notifications"].includes(key)
+      )
+        return [key, []] as const;
       if (key === "mail_review" && !administrationView)
         return [key, []] as const;
       if (related.has(key) && !caseIds.length) return [key, []] as const;
@@ -326,14 +338,26 @@ export async function readWorkspace(
       let q = db
         .from(table)
         .select(
-          key === "outbox_status"
-            ? "id,status,account_id"
-            : key === "integration_jobs"
-              ? "id,kind,status,attempts,created_at"
-              : "*",
+          bootstrap && key === "accounts"
+            ? "id,email,organization,status,daily_limit,timezone,sent_today"
+            : bootstrap && key === "imports"
+              ? "id,name,status,total,processed,imported,duplicates,skipped,errors,created_at"
+              : bootstrap && key === "profiles"
+                ? "id,name,email,role,active"
+                : key === "outbox_status"
+                  ? "id,status,account_id"
+                  : key === "integration_jobs"
+                    ? "id,kind,status,attempts,created_at"
+                    : "*",
         )
         .order(sort, { ascending: false })
-        .limit(related.has(key) ? 3000 : 500);
+        .limit(
+          bootstrap && key === "notifications"
+            ? 50
+            : related.has(key)
+              ? 3000
+              : 500,
+        );
       if (related.has(key)) q = q.in("opportunity_id", caseIds);
       if (key === "conversations") q = q.order("id");
       if (key === "imports" && preparing)
@@ -420,11 +444,12 @@ export async function readWorkspace(
             permissions.some((p) => p.account_id === a.id)),
       )
       .map((a) => a.id);
-    data.mail_sends =
-      checkDb(
-        await db.rpc("mail_send_status", { cases: caseIds }),
-        "mail_send_status",
-      ) || [];
+    data.mail_sends = bootstrap
+      ? []
+      : checkDb(
+          await db.rpc("mail_send_status", { cases: caseIds }),
+          "mail_send_status",
+        ) || [];
   }
   const conversations = data.conversations as Workspace["conversations"];
   const { messages, attachments } = await loadWorkspaceMail(
@@ -457,7 +482,7 @@ export async function readWorkspace(
       }
     }
   }
-  return {
+  const workspace = {
     ...data,
     profile,
     opportunities,
@@ -524,4 +549,10 @@ export async function readWorkspace(
         }
       : {}),
   } as Workspace;
+  if (bootstrap) {
+    workspace.pipeline_bootstrap = true;
+    delete workspace.listTotal;
+    delete workspace.hasMore;
+  }
+  return workspace;
 }

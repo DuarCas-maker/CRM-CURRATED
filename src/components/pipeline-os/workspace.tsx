@@ -260,7 +260,7 @@ export function PipelineOSWorkspace({
 
   async function readWorkspace(id?: string) {
     const res = await fetch(
-      `/api/workspace?${new URLSearchParams({ view: "pipeline", ...(id ? { case: id } : {}) })}`,
+      `/api/workspace?${new URLSearchParams({ view: "pipeline", ...(id ? { case: id } : { bootstrap: "1" }) })}`,
       { cache: "no-store" },
     );
     const body = await res.json();

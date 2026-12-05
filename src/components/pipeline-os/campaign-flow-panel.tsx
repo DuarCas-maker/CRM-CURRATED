@@ -1,5 +1,7 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useCampaignPolling } from "@/lib/campaign-poll";
+import { campaignRead } from "@/lib/campaign-read";
 import {
   ArrowRight,
   Check,
@@ -23,13 +25,7 @@ import type { IncomeFilter } from "@/lib/campaign-readiness";
 import "./campaign-control.css";
 import "./campaign-flow.css";
 async function flowRead<T>(query: string, signal?: AbortSignal): Promise<T> {
-  const r = await fetch(`/api/campaigns/flow?${query}`, {
-    cache: "no-store",
-    signal,
-  });
-  const body = await r.json();
-  if (!r.ok) throw Error(body.error || "No se pudo consultar la selección.");
-  return body;
+  return campaignRead<T>(`/api/campaigns/flow?${query}`, signal);
 }
 export function CampaignFlowPanel({
   data,
@@ -72,7 +68,7 @@ export function CampaignFlowPanel({
       setComposing(false);
       setView(next);
     });
-  const refresh = () => setRevision((n) => n + 1);
+  const refresh = useCallback(() => setRevision((n) => n + 1), []);
   useEffect(() => {
     setPage(0);
     setSelected([]);
@@ -81,12 +77,7 @@ export function CampaignFlowPanel({
   useEffect(() => {
     setSelected([]);
   }, [page]);
-  useEffect(() => {
-    const timer = setInterval(() => {
-      if (!document.hidden && !composing) refresh();
-    }, 15000);
-    return () => clearInterval(timer);
-  }, [composing]);
+  useCampaignPolling(loading || composing || view !== "leads" || !manage, data.demo, refresh, 15000);
   useEffect(() => {
     if (data.demo || !manage || view !== "leads") return;
     const abort = new AbortController();
@@ -114,7 +105,11 @@ export function CampaignFlowPanel({
         }
       })
       .catch((e) => {
-        if (!abort.signal.aborted) setError(e.message);
+        if (!abort.signal.aborted) {
+          setError(e.message);
+          setLoading(false);
+          abort.abort();
+        }
       })
       .finally(() => {
         if (!abort.signal.aborted) setLoading(false);

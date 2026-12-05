@@ -28,6 +28,33 @@ test("task observations preserve results and never retain request identities or 
   assert.doesNotMatch(logs[0], /private|fixture|Authorization|https/);
 });
 
+test("a failed reader cancels sibling read work instead of continuing unused pages", async () => {
+  let siblingAborted = false;
+  const failure = new Error("fixture failure");
+  await assert.rejects(
+    observeTasksRead(
+      async (send) => {
+        void send("https://fixture.test/rest/v1/messages").catch(() => {});
+        throw failure;
+      },
+      async (_input, init) =>
+        new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener(
+            "abort",
+            () => {
+              siblingAborted = true;
+              reject(init.signal!.reason);
+            },
+            { once: true },
+          );
+        }),
+      () => {},
+    ),
+    (error) => error === failure,
+  );
+  assert.equal(siblingAborted, true);
+});
+
 test("task observations rethrow original failures with only safe operation and code", async () => {
   const failure = new Error("private details", {
     cause: { operation: "pipeline_tasks.campaign_facts", code: "57014" },

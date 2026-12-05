@@ -2,11 +2,22 @@ import { checkOrigin, requireUser } from "@/lib/server/supabase";
 import { readBounded } from "@/lib/server/body";
 import { readFlow, launchFlow } from "@/lib/server/campaign-flow";
 import { controlError } from "@/lib/server/campaign-control";
+import { readRequestFetch } from "@/lib/server/read-request-fetch";
+import { observePipelineRead } from "@/lib/server/pipeline-tasks-observation";
 export async function GET(request: Request) {
   try {
-    return Response.json(
-      await readFlow(new URL(request.url), await requireUser()),
-      { headers: { "Cache-Control": "no-store" } },
+    return await observePipelineRead(
+      async (fetchImpl) =>
+        Response.json(
+          await readFlow(
+            new URL(request.url),
+            await requireUser({ fetchImpl }),
+          ),
+          { headers: { "Cache-Control": "no-store" } },
+        ),
+      readRequestFetch(request.signal),
+      console.info,
+      "pipeline_campaigns_read",
     );
   } catch (e) {
     return controlError(e);

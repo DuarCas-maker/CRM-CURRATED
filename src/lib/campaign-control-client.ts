@@ -1,15 +1,9 @@
+import { campaignRead } from "./campaign-read";
 export async function campaignControlRequest<T>(
   path: string,
   signal?: AbortSignal,
 ): Promise<T> {
-  const r = await fetch("/api/campaigns/control?" + path, {
-    signal,
-    cache: "no-store",
-  });
-  const result = await r.json();
-  if (!r.ok)
-    throw new Error(result.error || "No se pudo consultar la campaña.");
-  return result;
+  return campaignRead<T>("/api/campaigns/control?" + path, signal);
 }
 export async function campaignControlAction<
   T = { id: string; queued?: number; changed?: number },

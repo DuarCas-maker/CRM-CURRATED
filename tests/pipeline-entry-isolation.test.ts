@@ -16,7 +16,7 @@ if (!process.execArgv.includes("--experimental-test-module-mocks")) {
     const component = () => null;
     const mocks = [
       mock.module("../src/lib/server/supabase.ts", { namedExports: { configured: () => available, HttpError } }),
-      mock.module("../src/lib/server/workspace.ts", { namedExports: { loadWorkspace: async (params: URLSearchParams) => { workspaceCalls++; assert.equal(params.get("view"), "pipeline"); if (forbidden) throw new HttpError(403); return initial; } } }),
+      mock.module("../src/lib/server/workspace.ts", { namedExports: { loadWorkspace: async (params: URLSearchParams) => { workspaceCalls++; assert.equal(params.get("view"), "pipeline"); assert.equal(params.get("bootstrap"),"1"); if (forbidden) throw new HttpError(403); return initial; } } }),
       mock.module("../src/lib/server/pipeline-os-module.ts", { namedExports: { loadPipelineBoard: async () => { boardCalls++; throw Error("fixture database timeout"); } } }),
       mock.module("../src/components/pipeline-os/workspace.tsx", { namedExports: { PipelineOSWorkspace: component } }),
       mock.module("next/navigation", { namedExports: { redirect: (url: string) => { throw Error("REDIRECT:" + url); } } }),

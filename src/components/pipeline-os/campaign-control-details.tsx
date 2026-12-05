@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useCampaignPolling } from "@/lib/campaign-poll";
 import { ArrowLeft, RefreshCw } from "lucide-react";
 import type { Locale, Workspace } from "@/lib/domain";
 import { accountPreparation } from "@/lib/brand-delivery";
@@ -114,6 +115,7 @@ export function CampaignControlDetails({
     [busy, setBusy] = useState(false);
   const keys = useRef(new Map<string, string>());
   const manage = ["superadmin", "seller_admin"].includes(data.profile.role);
+  const refresh = useCallback(() => setRevision((n) => n + 1), []);
   useEffect(() => {
     setPage(0);
     setSelection([]);
@@ -121,12 +123,7 @@ export function CampaignControlDetails({
   useEffect(() => {
     setSelection([]);
   }, [page]);
-  useEffect(() => {
-    const timer = setInterval(() => {
-      if (!document.hidden) setRevision((n) => n + 1);
-    }, 30000);
-    return () => clearInterval(timer);
-  }, []);
+  useCampaignPolling(loading, data.demo, refresh);
   useEffect(() => {
     const abort = new AbortController();
     setLoading(true);

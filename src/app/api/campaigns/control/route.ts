@@ -1,5 +1,7 @@
 import { checkOrigin, requireUser } from "@/lib/server/supabase";
 import { readBounded } from "@/lib/server/body";
+import { readRequestFetch } from "@/lib/server/read-request-fetch";
+import { observePipelineRead } from "@/lib/server/pipeline-tasks-observation";
 import {
   readControl,
   writeControl,
@@ -7,9 +9,18 @@ import {
 } from "@/lib/server/campaign-control";
 export async function GET(request: Request) {
   try {
-    return Response.json(
-      await readControl(new URL(request.url), await requireUser()),
-      { headers: { "Cache-Control": "no-store" } },
+    return await observePipelineRead(
+      async (fetchImpl) =>
+        Response.json(
+          await readControl(
+            new URL(request.url),
+            await requireUser({ fetchImpl }),
+          ),
+          { headers: { "Cache-Control": "no-store" } },
+        ),
+      readRequestFetch(request.signal),
+      console.info,
+      "pipeline_campaign_control_read",
     );
   } catch (e) {
     return controlError(e);

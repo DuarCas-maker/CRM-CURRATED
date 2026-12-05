@@ -1,10 +1,14 @@
+import { readRequestFetch } from "./read-request-fetch";
 /** Operational timings only: never retain request URLs, filters, bodies or identities. */
 export async function observeTasksRead<T>(
   read: (fetchImpl: typeof fetch) => Promise<T>,
   fetchImpl: typeof fetch = fetch,
   write: (event: string, data: string) => void = console.info,
+  event = "pipeline_tasks_read",
 ): Promise<T> {
   const started = performance.now();
+  const cancellation = new AbortController();
+  const transport = readRequestFetch(cancellation.signal, fetchImpl);
   const reads = new Map<
     string,
     { calls: number; max_ms: number; total_ms: number }
@@ -18,7 +22,7 @@ export async function observeTasksRead<T>(
     const operation = /^[a-z_]+$/.test(resource) ? resource : "other";
     const before = performance.now();
     try {
-      return await fetchImpl.call(globalThis, input, init);
+      return await transport(input, init);
     } finally {
       const ms = Math.round(performance.now() - before);
       const sample = reads.get(operation) || {
@@ -35,6 +39,7 @@ export async function observeTasksRead<T>(
   try {
     return await read(timedFetch);
   } catch (error) {
+    cancellation.abort();
     const cause = error instanceof Error ? error.cause : undefined;
     if (cause && typeof cause === "object") {
       const value = cause as { operation?: string; code?: string };
@@ -48,7 +53,7 @@ export async function observeTasksRead<T>(
     throw error;
   } finally {
     write(
-      "pipeline_tasks_read",
+      event,
       JSON.stringify({
         duration_ms: Math.round(performance.now() - started),
         failure,
@@ -59,3 +64,4 @@ export async function observeTasksRead<T>(
     );
   }
 }
+export { observeTasksRead as observePipelineRead };

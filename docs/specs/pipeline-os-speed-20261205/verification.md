@@ -1,0 +1,13 @@
+# Verificación
+
+Código:125 pruebas relacionadas pasan,0 fallos/omisiones. Incluyen bootstrap, Page, Board/Master/Tareas, RLS, rutas reales de Campañas, funnel, financiación, cancelación, observaciones y polling. Node22.23.4; pruebas offline con loaders existentes. TypeScript y build de producción Next16.3.8 con copia pública sin env pasan (61 páginas generadas). git diff --check pasa. Se retiró reformateo ajeno al cambio.
+
+Rojo/verde: bootstrap original tropieza con lectura histórica simulada57014; candidato no la despacha. Intervalo original inicia3 refrescos en90s mientras carga; candidato0. GET que ignora abort termina por plazo30s; se cancelan hermanos ante fallo y páginas posteriores tras abandono. No prueba cancelación garantizada de transacciones PostgreSQL ya ejecutándose.
+
+Revisión propia: permisos y transporte de POST/envíos intactos; no nueva dependencia, caché compartida ni cifras parciales. Tres pollers protegidos:15s en leads,30s en resumen/detalle. Bootstrap no se usa con case y no publica listTotal ficticio. Limitación abierta: SQL global de correo sigue fallando hasta corregir su coste; los cambios de código no se presentan como recuperación completa.
+
+Producción antes: Coolify muestra dos fallos de Tareas15695/15032ms por mail_conversations_visible/57014(8021/8017ms). Workspace16298–28322ms y100 comprobaciones de acceso. Worker Running, DB healthy; muestra reciente de100 líneas sin agotamiento de conexiones/memoria. Hay aviso de cambios de configuración de Supabase sin aplicar, preexistente; no se guardó ni reinició nada.
+
+Diagnóstico autorizado:6 consultas de solo catálogo y EXPLAIN sin ANALYZE completadas, sin datos de clientes ni mutaciones. Salida privada en.local propia; solo volúmenes/hashes se resumen en bugfix.md. Corrección SQL requerirá STRICT, pruebas, respaldo/reversa y nueva aprobación.
+
+Pendiente: despliegue del código y métricas nuevas de Campañas; optimizar correo con evidencia y verificar tres cargas reales con datos/filtros. Mostrar el título no acredita recuperación.

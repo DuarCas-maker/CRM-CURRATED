@@ -17,6 +17,8 @@ import {
 import { checkDb, HttpError, requireUser } from "./supabase";
 import { campaignFlowCases } from "./campaign-flow-cases";
 import { readPipelineMailMetadata } from "./pipeline-mail-metadata";
+import { readRequestFetch } from "./read-request-fetch";
+import { observePipelineRead } from "./pipeline-tasks-observation";
 import {
   createPipelineReadQueue,
   readPipelineBatches,
@@ -131,9 +133,19 @@ function pipelineTableReader(run: PipelineReadQueue) {
   };
 }
 
-export async function loadPipelineBoard(query: Partial<PipelineQuery> = {}) {
-  const { db, profile } = await requireUser();
-  return readPipelineBoard(db, profile, query);
+export async function loadPipelineBoard(
+  query: Partial<PipelineQuery> = {},
+  signal?: AbortSignal,
+) {
+  return observePipelineRead(
+    async (fetchImpl) => {
+      const { db, profile } = await requireUser({ fetchImpl });
+      return readPipelineBoard(db, profile, query);
+    },
+    readRequestFetch(signal),
+    console.info,
+    "pipeline_board_read",
+  );
 }
 
 export async function readPipelineBoard(

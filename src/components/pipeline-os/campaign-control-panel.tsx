@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useCampaignPolling } from "@/lib/campaign-poll";
 import {
   ArrowRight,
   FileSpreadsheet,
@@ -49,16 +50,11 @@ export function CampaignControlPanel({
   const manage = ["superadmin", "seller_admin"].includes(data.profile.role),
     index = locale === "es" ? 0 : 1;
   const label = (s: string) => (campaignLabels[s] || [s, s])[index];
-  const refresh = () => setRevision((n) => n + 1);
+  const refresh = useCallback(() => setRevision((n) => n + 1), []);
   useEffect(() => {
     setPage(0);
   }, [batch, filter, query]);
-  useEffect(() => {
-    const timer = setInterval(() => {
-      if (!document.hidden) refresh();
-    }, 30000);
-    return () => clearInterval(timer);
-  }, []);
+  useCampaignPolling(loading, data.demo, refresh);
   useEffect(() => {
     if (data.demo) {
       setLoading(false);

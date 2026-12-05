@@ -16,6 +16,7 @@ import {
 import { checkDb, HttpError, requireUser } from "./supabase";
 import { observeTasksRead } from "./pipeline-tasks-observation";
 import { readTaskLeads } from "./task-leads";
+import { readRequestFetch } from "./read-request-fetch";
 
 async function readRows<T>(
   db: SupabaseClient,
@@ -54,11 +55,14 @@ async function readRows<T>(
   return rows;
 }
 
-export async function loadTasksOverview(query: TaskOverviewQuery) {
+export async function loadTasksOverview(
+  query: TaskOverviewQuery,
+  signal?: AbortSignal,
+) {
   return observeTasksRead(async (fetchImpl) => {
     const { db, profile } = await requireUser({ fetchImpl });
     return readTasksOverview(db, profile, query);
-  });
+  }, readRequestFetch(signal));
 }
 
 async function readVisibleCampaigns(db: SupabaseClient, profile: Profile) {

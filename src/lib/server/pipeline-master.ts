@@ -18,6 +18,7 @@ import { readPipelinePages } from "./pipeline-os-module";
 import { checkDb, requireUser } from "./supabase";
 import { campaignFlowCases } from "./campaign-flow-cases";
 import { readPipelineMailMetadata } from "./pipeline-mail-metadata";
+import { readRequestFetch } from "./read-request-fetch";
 import {
   createPipelineReadQueue,
   readPipelineBatches,
@@ -242,7 +243,12 @@ export async function readMasterPipeline(
   return dashboard;
 }
 
-export async function loadMasterPipeline(query: MasterQuery) {
-  const { db, profile } = await requireUser();
+export async function loadMasterPipeline(
+  query: MasterQuery,
+  signal?: AbortSignal,
+) {
+  const { db, profile } = await requireUser({
+    fetchImpl: readRequestFetch(signal),
+  });
   return readMasterPipeline(db, profile, query);
 }

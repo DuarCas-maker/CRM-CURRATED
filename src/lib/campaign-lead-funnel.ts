@@ -1,5 +1,6 @@
 import type { ControlLead } from "./campaign-control";
 import type { Locale } from "./domain";
+import { campaignRead } from "./campaign-read";
 
 export const leadFunnelFilters = [
   "all", "pending", "running", "available", "campaign", "contacted",
@@ -69,8 +70,5 @@ export function leadFunnelReason(row: LeadFunnelRow, locale: Locale): string {
 export async function requestLeadFunnel(params: URLSearchParams, signal?: AbortSignal): Promise<LeadFunnelPage> {
   const query = new URLSearchParams(params);
   query.set("mode", "leads");
-  const response = await fetch("/api/campaigns/flow?" + query, { cache: "no-store", signal });
-  const result = await response.json();
-  if (!response.ok) throw Error(result.error || "No se pudo consultar el funnel de leads.");
-  return result;
+  return campaignRead<LeadFunnelPage>("/api/campaigns/flow?" + query, signal);
 }

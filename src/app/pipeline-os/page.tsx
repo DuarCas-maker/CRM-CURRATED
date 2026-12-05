@@ -7,7 +7,9 @@ export const dynamic = "force-dynamic";
 export default async function PipelineOSPage() {
   if (!configured()) redirect("/login");
   try {
-    const initial = await loadWorkspace(new URLSearchParams({ view: "pipeline" }));
+    const initial = await loadWorkspace(
+      new URLSearchParams({ view: "pipeline", bootstrap: "1" }),
+    );
     // The board reads the full mail history. Its failure must not prevent
     // independent modules (campaigns, imports or templates) from opening.
     return <PipelineOSWorkspace initial={initial} />;
