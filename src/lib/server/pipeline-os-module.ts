@@ -113,33 +113,32 @@ function pipelineTableReader(run: PipelineReadQueue) {
     sentOnly = false,
   ) {
     if (ids && !ids.length) return [] as T[];
+    if (isPipelineHistory(table))
+      return run(() =>
+        readPipelineHistory<T>(db, table, columns, "pipeline_os." + table, {
+          ids,
+          key,
+          sentOnly,
+          stream: true,
+          pageSize: 1000,
+        }),
+      );
     const batches: (string[] | undefined)[] = ids
       ? Array.from({ length: Math.ceil(ids.length / 50) }, (_, i) =>
           ids.slice(i * 50, i * 50 + 50),
         )
       : [undefined];
     const pages = await readPipelineBatches(batches, run, (batch) =>
-      isPipelineHistory(table)
-        ? readPipelineHistory<T>(db, table, columns, "pipeline_os." + table, {
-            ids: batch,
-            key,
-            sentOnly,
-          })
-        : readPipelinePages<T>(async (offset) => {
-            let q = db
-              .from(table)
-              .select(columns, { count: "exact" })
-              .order("id");
-            if (batch) q = q.in(key, batch);
-            if (sentOnly)
-              q = q.eq("direction", "outbound").eq("status", "sent");
-            if (table === "opportunity_workspace")
-              q = q.is("archived_at", null);
-            if (table === "lenders") q = q.is("archived_at", null);
-            const result = await q.range(offset, offset + 499);
-            const data = checkDb(result, `pipeline_os.${table}`) || [];
-            return { rows: data as unknown as T[], total: result.count };
-          }),
+      readPipelinePages<T>(async (offset) => {
+        let q = db.from(table).select(columns, { count: "exact" }).order("id");
+        if (batch) q = q.in(key, batch);
+        if (sentOnly) q = q.eq("direction", "outbound").eq("status", "sent");
+        if (table === "opportunity_workspace") q = q.is("archived_at", null);
+        if (table === "lenders") q = q.is("archived_at", null);
+        const result = await q.range(offset, offset + 499);
+        const data = checkDb(result, `pipeline_os.${table}`) || [];
+        return { rows: data as unknown as T[], total: result.count };
+      }),
     );
     return pages.flat();
   };
