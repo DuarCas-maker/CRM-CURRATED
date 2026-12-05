@@ -1,0 +1,10 @@
+{
+  "target": "https://supabase.finlabinc.com",
+  "object": "s01_i02.visible_conversations()",
+  "before": "5aec37664aba3b60375426679e39929b",
+  "after": "c9446bcecc03fd93158ce69b1320d6bc",
+  "migration": "docs/specs/pipeline-os-speed-20261205/database/060_visible_mail_permissions_once.sql",
+  "rollback": "docs/specs/pipeline-os-speed-20261205/database/rollback.sql",
+  "changesClientRows": false,
+  "changesFunctionAttributes": false
+}
