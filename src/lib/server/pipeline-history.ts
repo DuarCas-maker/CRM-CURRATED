@@ -8,6 +8,7 @@ export const isPipelineHistory = (table: string) =>
     "gmail_archive_messages",
     "mail_archive_visible",
     "opportunity_workspace",
+    "lead_workspace",
   ].includes(table);
 /** Never infer completion from a short REST page; follow ID until an empty page. */
 export async function readHistoryPages<T extends { id: string }>(

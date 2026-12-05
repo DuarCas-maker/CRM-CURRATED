@@ -45,6 +45,7 @@ for (const kind of ["board", "master"] as const) {
               "gmail_archive_messages",
               "mail_archive_visible",
               "opportunity_workspace",
+              "lead_workspace",
             ].includes(c.table),
         )
         .every((c) => c.exact),

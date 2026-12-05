@@ -113,6 +113,7 @@ test("the new catalog queries the real schema under two users' RLS and never wid
       "insert into financing_processes(id,opportunity_id,sequence_number,started_at,classification,label,state) values($1,$2,1,now(),'active','Fixture','contract_signed')",
       [process, own],
     );
+    await db.query("insert into opportunities(id,contact_id,company,seller_id,closer_id,stage,handed_off_at,archived_at) select $1,contact_id,company,seller_id,closer_id,stage,handed_off_at,now() from opportunities where id=$2",[randomUUID(),own]);
     await asUser(users.seller);
     const seller: Profile = {
       id: users.seller,

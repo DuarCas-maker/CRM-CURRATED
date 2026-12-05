@@ -77,3 +77,20 @@ test("history errors and invalid progress never become partial success", async (
     /exceeds the limit/,
   );
 });
+
+test("Master never repeats the lead COUNT already removed from Tasks", async () => {
+  const f = pipelinePerformanceFixture({
+    count: 351,
+    cap: 17,
+    rejectCountedLeads: true,
+  });
+  const result = await readMasterPipeline(
+    f.client,
+    f.profile,
+    parseMasterQuery(new URLSearchParams("tab=tasks")),
+  );
+  assert.equal(result.total, 351);
+  const reads = f.calls.filter((c) => c.table === "lead_workspace");
+  assert(reads.length > 1);
+  assert(reads.every((c) => !c.exact));
+});

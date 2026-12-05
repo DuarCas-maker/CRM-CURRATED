@@ -54,7 +54,7 @@ function masterRowReader(run: PipelineReadQueue) {
               ids: batch,
               key,
               since,
-              pageSize,
+              pageSize: table === "lead_workspace" ? 1000 : pageSize,
               activeOnly: table === "opportunity_workspace",
             },
           )
