@@ -50,7 +50,13 @@ function masterRowReader(run: PipelineReadQueue) {
             table,
             columns,
             "master_pipeline." + table,
-            { ids: batch, key, since, pageSize },
+            {
+              ids: batch,
+              key,
+              since,
+              pageSize,
+              activeOnly: table === "opportunity_workspace",
+            },
           )
         : readPipelinePages<T>(async (offset) => {
             let q = db

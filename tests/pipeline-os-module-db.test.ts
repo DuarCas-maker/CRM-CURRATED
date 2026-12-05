@@ -22,12 +22,14 @@ test("the new catalog queries the real schema under two users' RLS and never wid
         assert(/^[a-z_]+$/.test(s));
         return `"${s}"`;
       };
+      let exact = false;
       let columns = "*",
         order = "id";
       const where: string[] = [];
       const params: unknown[] = [];
       const q = {
-        select(s: string) {
+        select(s: string, options?: {count?: string}) {
+          exact = options?.count === "exact";
           columns = s.split(",").map(safe).join(",");
           return q;
         },
@@ -45,6 +47,11 @@ test("the new catalog queries the real schema under two users' RLS and never wid
           where.push(`${safe(key)}=$${params.length}`);
           return q;
         },
+        gt(key: string, value: string) {
+          params.push(value);
+          where.push(`${safe(key)}>$${params.length}`);
+          return q;
+        },
         is(key: string, value: null) {
           assert.equal(value, null);
           where.push(`${safe(key)} is null`);
@@ -53,15 +60,15 @@ test("the new catalog queries the real schema under two users' RLS and never wid
         async range(start: number, end: number) {
           try {
             const clause = where.length ? ` where ${where.join(" and ")}` : "";
-            const count = await db.query<{ n: number }>(
+            const count = exact ? await db.query<{ n: number }>(
               `select count(*)::int n from ${safe(table)}${clause}`,
               params,
-            );
+            ) : undefined;
             const r = await db.query(
               `select ${columns} from ${safe(table)}${clause} order by ${order} limit ${Math.min(end - start + 1, 127)} offset ${start}`,
               params,
             );
-            return { data: r.rows, count: count.rows[0].n, error: null };
+            return { data: r.rows, count: count?.rows[0].n ?? null, error: null };
           } catch (e) {
             return {
               data: null,

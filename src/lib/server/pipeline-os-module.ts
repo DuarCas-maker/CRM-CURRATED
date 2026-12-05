@@ -124,6 +124,7 @@ function pipelineTableReader(run: PipelineReadQueue) {
             ids: batch,
             key,
             sentOnly,
+            activeOnly: table === "opportunity_workspace",
           })
         : readPipelinePages<T>(async (offset) => {
             let q = db

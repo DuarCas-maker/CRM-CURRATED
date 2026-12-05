@@ -1,7 +1,14 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { checkDb, HttpError } from "./supabase";
 export const isPipelineHistory = (table: string) =>
-  ["messages", "documents", "case_events", "gmail_archive_messages", "mail_archive_visible"].includes(table);
+  [
+    "messages",
+    "documents",
+    "case_events",
+    "gmail_archive_messages",
+    "mail_archive_visible",
+    "opportunity_workspace",
+  ].includes(table);
 /** Never infer completion from a short REST page; follow ID until an empty page. */
 export async function readHistoryPages<T extends { id: string }>(
   read: (after?: string) => Promise<T[]>,
@@ -44,11 +51,13 @@ export function readPipelineHistory<T>(
     sentOnly?: boolean;
     since?: string;
     pageSize?: number;
+    activeOnly?: boolean;
   },
 ): Promise<T[]> {
   return readHistoryPages<T & { id: string }>(async (after) => {
     let q = db.from(table).select(columns).order("id");
     if (options.ids) q = q.in(options.key, options.ids);
+    if (options.activeOnly) q = q.is("archived_at", null);
     if (options.sentOnly)
       q = q.eq("direction", "outbound").eq("status", "sent");
     if (options.since) q = q.gte("sent_at", options.since);

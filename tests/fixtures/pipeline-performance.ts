@@ -182,6 +182,7 @@ export function pipelinePerformanceFixture(
             "case_events",
             "gmail_archive_messages",
             "mail_archive_visible",
+              "opportunity_workspace",
           ].includes(this.table)
         )
           return {
