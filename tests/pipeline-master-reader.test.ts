@@ -17,15 +17,19 @@ function database(
     filters: { key: string; values: unknown[] }[];
     start: number;
     end: number;
+    after: string | undefined;
+    exact: boolean;
   }[] = [];
   class Query {
     columns = "";
+    exact = false;
     filters: { key: string; values: unknown[] }[] = [];
     since: { key: string; value: string } | null = null;
     after: { key: string; value: string } | null = null;
     orderedBy?: string;
     constructor(readonly table: string) {}
-    select(columns: string) {
+    select(columns: string, options?: {count?: string}) {
+      this.exact = options?.count === "exact";
       this.columns = columns;
       return this;
     }
@@ -55,6 +59,8 @@ function database(
         filters: this.filters,
         start,
         end,
+        after: this.after?.value,
+        exact: this.exact,
       });
       const rows = (tables[this.table] || []).filter(
         (r) =>
@@ -162,10 +168,10 @@ test("Master superadmin pages authorized archive metadata directly without encry
   assert.equal(b.total, 3);
   assert.equal(b.byRep.find((r) => r.id === f.data.profile.id)?.emails, 3);
   const reads = db.calls.filter((c) => c.table === "gmail_archive_messages");
-  assert.equal(reads.length, 2);
+  assert.equal(reads.length, 3);
   assert.deepEqual(
     reads.map((r) => r.start),
-    [0, 2],
+    [0, 0, 0],
   );
   assert(
     reads.every(
@@ -173,6 +179,8 @@ test("Master superadmin pages authorized archive metadata directly without encry
         r.end - r.start === 999 && !r.columns.includes("encrypted_payload"),
     ),
   );
+  assert(reads.every(r => !r.exact));
+  assert.deepEqual(reads.map(r => r.after),[undefined,"archive-1","archive-2"]);
   assert(!db.calls.some((c) => c.table === "mail_archive_visible"));
 });
 test("Master reader follows a smaller REST cap and aggregates all73 cases before paging", async () => {

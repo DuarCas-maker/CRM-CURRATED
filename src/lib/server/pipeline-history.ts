@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { checkDb, HttpError } from "./supabase";
 export const isPipelineHistory = (table: string) =>
-  ["messages", "documents", "case_events"].includes(table);
+  ["messages", "documents", "case_events", "gmail_archive_messages", "mail_archive_visible"].includes(table);
 /** Never infer completion from a short REST page; follow ID until an empty page. */
 export async function readHistoryPages<T extends { id: string }>(
   read: (after?: string) => Promise<T[]>,
@@ -44,14 +44,11 @@ export function readPipelineHistory<T>(
     sentOnly?: boolean;
     since?: string;
     pageSize?: number;
-    stream?: boolean;
   },
 ): Promise<T[]> {
-  const eligible =
-    options.stream && options.ids ? new Set(options.ids) : undefined;
   return readHistoryPages<T & { id: string }>(async (after) => {
     let q = db.from(table).select(columns).order("id");
-    if (options.ids && !options.stream) q = q.in(options.key, options.ids);
+    if (options.ids) q = q.in(options.key, options.ids);
     if (options.sentOnly)
       q = q.eq("direction", "outbound").eq("status", "sent");
     if (options.since) q = q.gte("sent_at", options.since);
@@ -60,17 +57,5 @@ export function readPipelineHistory<T>(
     return (checkDb(result, operation) || []) as unknown as (T & {
       id: string;
     })[];
-  }).then((rows) =>
-    eligible
-      ? rows.filter((row) => {
-          const parent = (row as Record<string, unknown>)[options.key];
-          if (typeof parent !== "string")
-            throw new HttpError(
-              503,
-              "Metadatos incompletos / Incomplete history metadata",
-            );
-          return eligible.has(parent);
-        })
-      : rows,
-  );
+  });
 }

@@ -173,8 +173,25 @@ export function pipelinePerformanceFixture(
               message: "canceling statement due to statement timeout",
             },
           };
-        if (options.rejectCountedHistory && this.exact && ["messages", "documents", "case_events"].includes(this.table))
-          return { data: null, count: null, error: { code: "57014", message: "Repeated history COUNT timed out" } };
+        if (
+          options.rejectCountedHistory &&
+          this.exact &&
+          [
+            "messages",
+            "documents",
+            "case_events",
+            "gmail_archive_messages",
+            "mail_archive_visible",
+          ].includes(this.table)
+        )
+          return {
+            data: null,
+            count: null,
+            error: {
+              code: "57014",
+              message: "Repeated history COUNT timed out",
+            },
+          };
         if (this.table === options.failTable)
           return {
             data: null,

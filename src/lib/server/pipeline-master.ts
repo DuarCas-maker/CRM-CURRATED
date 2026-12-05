@@ -1,3 +1,4 @@
+import { observePipelineRead } from "./pipeline-tasks-observation";
 import { isPipelineHistory, readPipelineHistory } from "./pipeline-history";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Profile, Opportunity, Workspace } from "../domain";
@@ -260,8 +261,13 @@ export async function loadMasterPipeline(
   query: MasterQuery,
   signal?: AbortSignal,
 ) {
-  const { db, profile } = await requireUser({
-    fetchImpl: readRequestFetch(signal),
-  });
-  return readMasterPipeline(db, profile, query);
+  return observePipelineRead(
+    async (fetchImpl) => {
+      const { db, profile } = await requireUser({ fetchImpl });
+      return readMasterPipeline(db, profile, query);
+    },
+    readRequestFetch(signal),
+    console.info,
+    "pipeline_master_read",
+  );
 }
