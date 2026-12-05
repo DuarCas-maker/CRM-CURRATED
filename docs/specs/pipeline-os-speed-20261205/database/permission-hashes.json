@@ -3,36 +3,42 @@
     "signature": "public.current_app_role()",
     "name": "current_app_role",
     "schema": "public",
-    "hash": "f81c041915e2a0d97e6eaeb529c1d347"
+    "hash": "f81c041915e2a0d97e6eaeb529c1d347",
+    "definition": "CREATE OR REPLACE FUNCTION public.current_app_role()\n RETURNS app_role\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\r\n  select role from public.profiles where id=auth.uid() and active and coalesce(auth.jwt()->>'aal','')='aal2'\r\n$function$\n"
   },
   {
     "signature": "public.can_area(case_id uuid, area case_area)",
     "name": "can_area",
     "schema": "public",
-    "hash": "4329a704837d04032f27d1432b50e55b"
+    "hash": "4329a704837d04032f27d1432b50e55b",
+    "definition": "CREATE OR REPLACE FUNCTION public.can_area(case_id uuid, area case_area)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\n select public.can_case(case_id) and (area<>'closer' or public.can_manage_case_flow(case_id))\n$function$\n"
   },
   {
     "signature": "public.can_edit_case(case_id uuid)",
     "name": "can_edit_case",
     "schema": "public",
-    "hash": "c4ba93428d3fcdc4b2ffc72ef0fc8b10"
+    "hash": "c4ba93428d3fcdc4b2ffc72ef0fc8b10",
+    "definition": "CREATE OR REPLACE FUNCTION public.can_edit_case(case_id uuid)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$ select public.can_manage_case_flow(case_id) $function$\n"
   },
   {
     "signature": "public.can_case(case_id uuid)",
     "name": "can_case",
     "schema": "public",
-    "hash": "73d56de5781b54b99ea8a4e0992c16a0"
+    "hash": "73d56de5781b54b99ea8a4e0992c16a0",
+    "definition": "CREATE OR REPLACE FUNCTION public.can_case(case_id uuid)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\n select exists(select 1 from public.opportunities o where o.id=case_id and (o.email_qualified_at is not null or o.historical_approved_at is not null) and\n (public.current_app_role() in ('superadmin','seller_admin','closer_admin') or (public.current_app_role()='seller' and o.seller_id=auth.uid()) or (public.current_app_role()='closer' and o.closer_id=auth.uid())))\n$function$\n"
   },
   {
     "signature": "public.can_manage_case_flow(case_id uuid)",
     "name": "can_manage_case_flow",
     "schema": "public",
-    "hash": "57a647f1f00e3320e41a4efcab687149"
+    "hash": "57a647f1f00e3320e41a4efcab687149",
+    "definition": "CREATE OR REPLACE FUNCTION public.can_manage_case_flow(case_id uuid)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\n select public.can_case(case_id) and exists(select 1 from public.opportunities o where o.id=case_id and o.archived_at is null and\n (public.current_app_role() in ('superadmin','seller_admin','closer_admin') or coalesce(o.closer_id,o.seller_id)=auth.uid()))\n$function$\n"
   },
   {
     "signature": "s01_i02.phase(case_id uuid)",
     "name": "phase",
     "schema": "s01_i02",
-    "hash": "d9ea918398bd62fcdfd05c48fdc6371f"
+    "hash": "d9ea918398bd62fcdfd05c48fdc6371f",
+    "definition": "CREATE OR REPLACE FUNCTION s01_i02.phase(case_id uuid)\n RETURNS case_area\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\r\n select case when o.handed_off_at is null then 'seller'::public.case_area else 'closer'::public.case_area end\r\n from public.opportunities o where o.id=case_id\r\n$function$\n"
   }
 ]

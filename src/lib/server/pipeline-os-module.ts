@@ -1,3 +1,4 @@
+import { isPipelineHistory, readPipelineHistory } from "./pipeline-history";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { underwritingReadiness } from "../underwriting-status";
 import type {
@@ -118,16 +119,27 @@ function pipelineTableReader(run: PipelineReadQueue) {
         )
       : [undefined];
     const pages = await readPipelineBatches(batches, run, (batch) =>
-      readPipelinePages<T>(async (offset) => {
-        let q = db.from(table).select(columns, { count: "exact" }).order("id");
-        if (batch) q = q.in(key, batch);
-        if (sentOnly) q = q.eq("direction", "outbound").eq("status", "sent");
-        if (table === "opportunity_workspace") q = q.is("archived_at", null);
-        if (table === "lenders") q = q.is("archived_at", null);
-        const result = await q.range(offset, offset + 499);
-        const data = checkDb(result, `pipeline_os.${table}`) || [];
-        return { rows: data as unknown as T[], total: result.count };
-      }),
+      isPipelineHistory(table)
+        ? readPipelineHistory<T>(db, table, columns, "pipeline_os." + table, {
+            ids: batch,
+            key,
+            sentOnly,
+          })
+        : readPipelinePages<T>(async (offset) => {
+            let q = db
+              .from(table)
+              .select(columns, { count: "exact" })
+              .order("id");
+            if (batch) q = q.in(key, batch);
+            if (sentOnly)
+              q = q.eq("direction", "outbound").eq("status", "sent");
+            if (table === "opportunity_workspace")
+              q = q.is("archived_at", null);
+            if (table === "lenders") q = q.is("archived_at", null);
+            const result = await q.range(offset, offset + 499);
+            const data = checkDb(result, `pipeline_os.${table}`) || [];
+            return { rows: data as unknown as T[], total: result.count };
+          }),
     );
     return pages.flat();
   };

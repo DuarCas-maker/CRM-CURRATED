@@ -11,3 +11,7 @@ Producción antes: Coolify muestra dos fallos de Tareas15695/15032ms por mail_co
 Diagnóstico autorizado:6 consultas de solo catálogo y EXPLAIN sin ANALYZE completadas, sin datos de clientes ni mutaciones. Salida privada en.local propia; solo volúmenes/hashes se resumen en bugfix.md. Corrección SQL requerirá STRICT, pruebas, respaldo/reversa y nueva aprobación.
 
 Pendiente: despliegue del código y métricas nuevas de Campañas; optimizar correo con evidencia y verificar tres cargas reales con datos/filtros. Mostrar el título no acredita recuperación.
+
+Segunda verificación:146 pruebas pasan,0 fallos/omisiones; incluye SQL con contrato de permisos portable en JSON (preserva CRLF de las fuentes al clonar), cursor de historial y límites reales17. Build Next webpack, TypeScript y diff-check pasan. Regresión de COUNT rojo en Board/Tareas/Master y verde tras lector de historial; no se omiten filas ni se usa página corta como fin.
+
+Publicación ddcd1c0: Coolify Finished, primer healthcheck healthy y rolling update completado.060 aplicado con aprobación explícita: respaldo verificado, hashc9446bcecc03fd93158ce69b1320d6bc, atributos intactos,983ms, sin escritura de registros. Entrada observada1498ms. Tareas recupera52 filas semánticas(tabla+cabeceras) pero lectura25554ms: todavía no cumple mejora suficiente. Correo pasa a330ms total y163ms máximo. Campañas/control6504ms; pool1123–1192ms y leads2392–2536ms;21 checkboxes en la preparación completada. Nueva publicación del cursor de historial pendiente de postflight.

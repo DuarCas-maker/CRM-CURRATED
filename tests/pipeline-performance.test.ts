@@ -37,7 +37,7 @@ for (const kind of ["board", "master"] as const) {
         .filter(
           (c) =>
             !c.table.startsWith("rpc:") &&
-            c.table !== "mail_conversations_visible",
+            !["mail_conversations_visible","messages","documents","case_events"].includes(c.table),
         )
         .every((c) => c.exact),
     );

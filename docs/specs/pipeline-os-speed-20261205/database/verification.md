@@ -9,3 +9,5 @@ AC-DB03: migración/reversa preservan todos los atributos pg_proc excepto prosrc
 Riesgo revisado: proyección duplica las reglas055 para evitar miles de invocaciones SQL anidadas. Se bloquea la aplicación si difiere uno de6 hashes de helpers, y la prueba compara columnas completas bajo cada rol. El contrato debe mantenerse junto a futuras modificaciones de permisos.
 
 Aplicación/backup/postflight remotos todavía pendientes de aprobación específica. No declarar velocidad real hasta comprobar los datos en Tareas y Campañas.
+
+060 autorizado y aplicado: backupVerified=true, attributesUnchanged=true, clientRowsWritten=false;983ms. Correo en Tareas:3 lecturas,330ms total, máximo163ms frente al timeout previo8017–8021ms. Fuente despuésc9446bcecc03fd93158ce69b1320d6bc. El bloqueo SQL de correo se corrigió; Tareas completa pero25,554ms por otros históricos, tratado en el delta de código adicional.

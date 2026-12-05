@@ -1,3 +1,4 @@
+import { isPipelineHistory, readPipelineHistory } from "./pipeline-history";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Profile, Opportunity, Workspace } from "../domain";
 import {
@@ -42,18 +43,30 @@ function masterRowReader(run: PipelineReadQueue) {
         )
       : [undefined];
     const pages = await readPipelineBatches(batches, run, (batch) =>
-      readPipelinePages<T>(async (offset) => {
-        let q = db.from(table).select(columns, { count: "exact" }).order("id");
-        if (batch) q = q.in(key, batch);
-        if (table === "opportunity_workspace") q = q.is("archived_at", null);
-        if (since) q = q.gte("sent_at", since);
-        const result = await q.range(offset, offset + pageSize - 1);
-        return {
-          rows: (checkDb(result, "master_pipeline." + table) ||
-            []) as unknown as T[],
-          total: result.count,
-        };
-      }),
+      isPipelineHistory(table)
+        ? readPipelineHistory<T>(
+            db,
+            table,
+            columns,
+            "master_pipeline." + table,
+            { ids: batch, key, since, pageSize },
+          )
+        : readPipelinePages<T>(async (offset) => {
+            let q = db
+              .from(table)
+              .select(columns, { count: "exact" })
+              .order("id");
+            if (batch) q = q.in(key, batch);
+            if (table === "opportunity_workspace")
+              q = q.is("archived_at", null);
+            if (since) q = q.gte("sent_at", since);
+            const result = await q.range(offset, offset + pageSize - 1);
+            return {
+              rows: (checkDb(result, "master_pipeline." + table) ||
+                []) as unknown as T[],
+              total: result.count,
+            };
+          }),
     );
     return pages.flat();
   };

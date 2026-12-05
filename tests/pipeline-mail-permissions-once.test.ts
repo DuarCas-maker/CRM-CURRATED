@@ -25,7 +25,11 @@ async function fixture(singleConversation = false) {
   try {
     await installBrandDelivery(f, false);
     await f.db.exec(baseline);
-    await f.db.exec(await readFile(root + "permission-contract.sql", "utf8"));
+    await f.db.exec(
+      JSON.parse(await readFile(root + "permission-hashes.json", "utf8"))
+        .map((d: { definition: string }) => d.definition + ";")
+        .join("\n"),
+    );
     await f.db
       .exec(`insert into companies(id,name) values(md5('projection-company')::uuid,'Projection fixture');
       insert into contacts(id,company_id,email,name,verification) values(md5('projection-contact')::uuid,
@@ -132,7 +136,12 @@ test("visible mail projection preserves SQL results, grants and redaction for ev
     ]) {
       await t.test(role, async () => {
         await f.db.exec("reset role");
-        await f.db.query("update profiles set role=$1 where id=$2", [role === "seller_admin" || role === "closer_admin" ? role : "superadmin", f.users.admin]);
+        await f.db.query("update profiles set role=$1 where id=$2", [
+          role === "seller_admin" || role === "closer_admin"
+            ? role
+            : "superadmin",
+          f.users.admin,
+        ]);
         await f.db.exec(baseline);
         await f.asUser(user, aal);
         const before = (
@@ -237,8 +246,17 @@ test("visible mail projection preserves SQL results, grants and redaction for ev
 test("actor permission work is independent of case volume except preserved safe-subject checks", async () => {
   const f = await fixture();
   try {
-    const original = (await f.db.query<{ sql: string }>("select pg_get_functiondef('public.current_app_role()'::regprocedure) sql")).rows[0].sql;
-    await f.db.exec(original.replace("FUNCTION public.current_app_role(", "FUNCTION public.projection_original_role("));
+    const original = (
+      await f.db.query<{ sql: string }>(
+        "select pg_get_functiondef('public.current_app_role()'::regprocedure) sql",
+      )
+    ).rows[0].sql;
+    await f.db.exec(
+      original.replace(
+        "FUNCTION public.current_app_role(",
+        "FUNCTION public.projection_original_role(",
+      ),
+    );
     await f.db.exec(`create temporary sequence projection_permission_calls;
       create or replace function public.current_app_role() returns public.app_role
       language plpgsql stable security definer set search_path='' as $$ begin
@@ -247,16 +265,33 @@ test("actor permission work is independent of case volume except preserved safe-
       end $$;`);
     const counts: number[] = [];
     for (const sql of [baseline, candidate]) {
-      await f.db.exec("reset role"); await f.db.exec(sql);
-      await f.db.exec("alter sequence pg_temp.projection_permission_calls restart with 1");
-      await f.asUser(f.users.admin); await f.db.query("select * from mail_conversations_visible");
       await f.db.exec("reset role");
-      counts.push(Number((await f.db.query<{n:number}>("select currval('pg_temp.projection_permission_calls') n")).rows[0].n));
+      await f.db.exec(sql);
+      await f.db.exec(
+        "alter sequence pg_temp.projection_permission_calls restart with 1",
+      );
+      await f.asUser(f.users.admin);
+      await f.db.query("select * from mail_conversations_visible");
+      await f.db.exec("reset role");
+      counts.push(
+        Number(
+          (
+            await f.db.query<{ n: number }>(
+              "select currval('pg_temp.projection_permission_calls') n",
+            )
+          ).rows[0].n,
+        ),
+      );
     }
     assert(counts[1] < 100, JSON.stringify(counts));
     assert(counts[0] > counts[1] * 10, JSON.stringify(counts));
-    console.info("actor_permission_evaluations", JSON.stringify({baseline:counts[0],candidate:counts[1]}));
-  } finally { await f.db.close(); }
+    console.info(
+      "actor_permission_evaluations",
+      JSON.stringify({ baseline: counts[0], candidate: counts[1] }),
+    );
+  } finally {
+    await f.db.close();
+  }
 });
 
 test("guarded SQL release and rollback preserve every pg_proc attribute except source", async () => {
@@ -276,11 +311,20 @@ test("guarded SQL release and rollback preserve every pg_proc attribute except s
       ).rows;
     };
     const original = await snapshot();
-    await f.db.exec("create or replace function public.can_edit_case(case_id uuid) returns boolean language sql stable security definer set search_path='' as $guard$ select false $guard$");
-    await assert.rejects(f.db.exec(migration), /MAIL_PERMISSION_CONTRACT_DRIFT/);
+    await f.db.exec(
+      "create or replace function public.can_edit_case(case_id uuid) returns boolean language sql stable security definer set search_path='' as $guard$ select false $guard$",
+    );
+    await assert.rejects(
+      f.db.exec(migration),
+      /MAIL_PERMISSION_CONTRACT_DRIFT/,
+    );
     await f.db.exec("rollback");
     assert.deepEqual(await snapshot(), original);
-    await f.db.exec(await readFile(root + "permission-contract.sql", "utf8"));
+    await f.db.exec(
+      JSON.parse(await readFile(root + "permission-hashes.json", "utf8"))
+        .map((d: { definition: string }) => d.definition + ";")
+        .join("\n"),
+    );
     await f.db.exec(migration);
     const optimized = await snapshot();
     assert.notDeepEqual(optimized, original);

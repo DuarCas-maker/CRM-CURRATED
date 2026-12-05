@@ -1,0 +1,11 @@
+{
+  "target": "https://supabase.finlabinc.com",
+  "mode": "apply",
+  "object": "s01_i02.visible_conversations()",
+  "before": "5aec37664aba3b60375426679e39929b",
+  "after": "c9446bcecc03fd93158ce69b1320d6bc",
+  "duration_ms": 983,
+  "backupVerified": true,
+  "attributesUnchanged": true,
+  "clientRowsWritten": false
+}
