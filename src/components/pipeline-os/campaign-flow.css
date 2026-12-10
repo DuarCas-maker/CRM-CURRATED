@@ -386,3 +386,12 @@
     flex-direction: column;
   }
 }
+.cf-import-history-row{padding:18px 0;border-bottom:1px solid var(--pos-line)}
+.cf-import-heading{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline}
+.cf-import-heading strong{overflow-wrap:anywhere;max-width:100%}
+.cf-import-heading span{font-size:12px;color:var(--pos-muted,#766c60)}
+.cf-import-history-row>details{margin-top:10px}
+.cf-import-counts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0}
+.cf-import-counts>div{display:block;padding:10px;border:1px solid var(--pos-line);border-radius:8px}
+.cf-import-counts dt{font-size:12px;color:var(--pos-muted,#766c60)}
+.cf-import-counts dd{font-size:20px;font-weight:600;margin:4px 0 0}

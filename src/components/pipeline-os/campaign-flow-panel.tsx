@@ -23,6 +23,7 @@ import { FlowComposer } from "./campaign-flow-composer";
 import { IncomeOverview, IncomeSelector, IncomeStatus } from "./campaign-income";
 import type { IncomeFilter } from "@/lib/campaign-readiness";
 import { useCampaignTemplateCatalog, CampaignCatalogStatus } from "./campaign-template-catalog";
+import { CampaignImportHistoryRow } from "./campaign-import-history";
 import "./campaign-control.css";
 import "./campaign-flow.css";
 async function flowRead<T>(query: string, signal?: AbortSignal): Promise<T> {
@@ -469,13 +470,9 @@ export function CampaignFlowPanel({
                   "Files and import progress",
                 )}
               </summary>
+              <p className="cc-note">{t(locale,"El progreso cuenta filas revisadas, no correos verificados. Consulta debajo los leads incorporados, duplicados y errores de cada archivo.","Progress counts reviewed rows, not verified emails. Review imported leads, duplicates and errors for each file below.")}</p>
               {data.imports.slice(0, 8).map((b) => (
-                <div key={b.id}>
-                  <span>{b.name}</span>
-                  <small>
-                    {b.processed}/{b.total} · {b.status}
-                  </small>
-                </div>
+                <CampaignImportHistoryRow key={b.id} batch={b} locale={locale} demo={data.demo} canReview={manage || data.demo}/>
               ))}
             </details>
           )}

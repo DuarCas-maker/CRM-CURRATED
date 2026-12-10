@@ -6,6 +6,8 @@ import { detectMapping, type Mapping } from "@/lib/imports";
 import type { Locale, Workspace } from "@/lib/domain";
 import type { Action } from "./crm";
 import { Modal, Field, SaveButton, t } from "./ui";
+import { ImportEmailAssessment } from "./import-email-assessment";
+import type { ImportEmailAssessment as EmailAssessment } from "@/lib/import-email-assessment";
 export function ImportWizard({
   locale,
   close,
@@ -31,6 +33,7 @@ export function ImportWizard({
   const [headers, setHeaders] = useState<string[]>([]);
   const [rows, setRows] = useState<Record<string, string>[]>([]);
   const [total, setTotal] = useState(0);
+  const [emailAssessment,setEmailAssessment]=useState<EmailAssessment|null>(null);
   const [mapping, setMapping] = useState<Mapping>(detectMapping([]));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -55,6 +58,7 @@ export function ImportWizard({
       setSheets(body.sheets);
       setSheet(body.sheet);
       setTotal(body.total);
+      setEmailAssessment(body.email_assessment || null);
       setMapping(detectMapping(body.headers));
       setFile(selected);
     } catch (e) {
@@ -251,6 +255,7 @@ export function ImportWizard({
                   </label>
                 ))}
               </div>
+              <ImportEmailAssessment assessment={emailAssessment} column={mapping.email} locale={locale}/>
               <div className="table-scroll preview-table">
                 <table>
                   <thead>

@@ -7,6 +7,8 @@ import {
   HttpError,
 } from "@/lib/server/supabase";
 import { parseImport } from "@/lib/server/parse-import";
+import { detectMapping } from "@/lib/imports";
+import { assessImportEmails } from "@/lib/import-email-assessment";
 export async function POST(request: Request) {
   try {
     checkOrigin(request);
@@ -21,7 +23,8 @@ export async function POST(request: Request) {
     const file = form.get("file");
     if (!(file instanceof File)) throw new HttpError(400, "File required");
     const parsed = await parseImport(file, String(form.get("sheet") || ""));
-    return Response.json({ ...parsed, rows: parsed.rows.slice(0, 10) });
+    const email_assessment=assessImportEmails(parsed.rows,detectMapping(parsed.headers).email);
+    return Response.json({ ...parsed, rows: parsed.rows.slice(0, 10), email_assessment });
   } catch (e) {
     return jsonError(e);
   }
