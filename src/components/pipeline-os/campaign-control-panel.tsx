@@ -27,6 +27,7 @@ export function CampaignControlPanel({
   create,
   openConversation,
   campaignsOnly = false,
+  templateCatalogReady = true,
 }: {
   data: Workspace;
   locale: Locale;
@@ -35,6 +36,7 @@ export function CampaignControlPanel({
   create: (template?: EmailTemplate) => void;
   openConversation: (opportunity: string, conversation: string) => void;
   campaignsOnly?: boolean;
+  templateCatalogReady?: boolean;
 }) {
   const [overview, setOverview] = useState<ControlOverview | null>(null),
     [loading, setLoading] = useState(true),
@@ -514,7 +516,7 @@ export function CampaignControlPanel({
           />
         </>
       )}
-      {view === "templates" && (
+      {view === "templates" && templateCatalogReady && (
         <section className="cc-surface cc-templates">
           <CampaignTemplates
             data={data}

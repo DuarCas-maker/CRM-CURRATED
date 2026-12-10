@@ -10,22 +10,42 @@ import {
   checkDb,
 } from "@/lib/server/supabase";
 import { readBounded } from "@/lib/server/body";
+import { readRequestFetch } from "@/lib/server/read-request-fetch";
 export async function GET(request: Request) {
   try {
-    const { db } = await requireUser();
-    const id = z.uuid().parse(new URL(request.url).searchParams.get("id"));
+    const { db, profile } = await requireUser({ fetchImpl: readRequestFetch(AbortSignal.any([request.signal, AbortSignal.timeout(20000)])) });
+    const id = new URL(request.url).searchParams.get("id");
+    if (!id) {
+      if (!["superadmin", "seller_admin"].includes(profile.role)) throw new HttpError(403,"Campaign administrator required");
+      async function read(table: string, columns: string) {
+        const rows = [];
+        for (let start=0;;start+=1000) {
+          const page = checkDb(await db.from(table).select(columns).order("id").range(start,start+999)) || [];
+          rows.push(...page);
+          if (page.length < 1000) return rows;
+        }
+      }
+      const [templates, assets] = await Promise.all([
+        read("email_templates", "id,name,subject,body,steps,asset_ids,body_format,funding_model,version,archived_at,updated_at"),
+        read("campaign_assets", "id,name,mime_type,size,content_hash,storage_path,created_at"),
+      ]);
+      return Response.json({templates,assets},{headers:{"Cache-Control":"private, no-store"}});
+    }
     return Response.json(
       checkDb(
         await db
           .from("email_template_versions")
           .select("*")
-          .eq("template_id", id)
+          .eq("template_id", z.uuid().parse(id))
           .order("version", { ascending: false })
           .limit(100),
       ),
+      {headers:{"Cache-Control":"private, no-store"}},
     );
   } catch (e) {
-    return jsonError(e);
+    const response = jsonError(e);
+    response.headers.set("Cache-Control","private, no-store");
+    return response;
   }
 }
 export async function POST(request: Request) {

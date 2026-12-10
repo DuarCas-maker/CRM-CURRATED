@@ -207,7 +207,7 @@ export function FlowComposer({
               ))}
             </select>
           </label>
-          <CampaignTemplateReadiness review={reviewed} error={checkError} retry={() => setCheckRevision(n => n + 1)} locale={locale} />
+          {template ? <CampaignTemplateReadiness review={reviewed} error={checkError} retry={() => setCheckRevision(n => n + 1)} locale={locale} /> : <p role="status" className="cc-note">{t(locale,"Selecciona una plantilla para revisar los datos del lote.","Select a template to check the batch data.")}</p>}
           <label className="cc-field">
             <span>
               <CalendarDays size={14} />{" "}

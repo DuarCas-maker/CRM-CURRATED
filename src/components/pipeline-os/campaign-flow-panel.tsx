@@ -22,13 +22,14 @@ import { useLeaveConfirmation } from "../unsaved-changes";
 import { FlowComposer } from "./campaign-flow-composer";
 import { IncomeOverview, IncomeSelector, IncomeStatus } from "./campaign-income";
 import type { IncomeFilter } from "@/lib/campaign-readiness";
+import { useCampaignTemplateCatalog, CampaignCatalogStatus } from "./campaign-template-catalog";
 import "./campaign-control.css";
 import "./campaign-flow.css";
 async function flowRead<T>(query: string, signal?: AbortSignal): Promise<T> {
   return campaignRead<T>(`/api/campaigns/flow?${query}`, signal);
 }
 export function CampaignFlowPanel({
-  data,
+  data: initialData,
   locale,
   act,
   changed,
@@ -44,6 +45,10 @@ export function CampaignFlowPanel({
   initialView?: "campaigns" | "leads";
   initialTemplate?: string;
 }) {
+  const catalog = useCampaignTemplateCatalog(initialData);
+  const data = { ...initialData, email_templates: catalog.catalog?.templates || [], campaign_assets: catalog.catalog?.assets || [] };
+  const hasTemplates = data.email_templates.some(template => !template.archived_at);
+  const catalogChanged = async () => { catalog.reload(); await changed(); };
   const [view, setView] = useState(initialView),
     [importing, setImporting] = useState(false),
     [composing, setComposing] = useState(false);
@@ -162,12 +167,14 @@ export function CampaignFlowPanel({
           {notice}
         </p>
       )}
+      <CampaignCatalogStatus ready={catalog.ready} error={catalog.error} empty={!hasTemplates} retry={catalog.reload} locale={locale} />
       {view === "campaigns" ? (
         <CampaignControlPanel
           data={data}
           locale={locale}
           act={act}
-          changed={changed}
+          changed={catalogChanged}
+          templateCatalogReady={catalog.ready}
           create={(template) => {
             setPreferredTemplate(template?.id);
             setView("leads");
@@ -407,7 +414,7 @@ export function CampaignFlowPanel({
                   <button
                     className="pos-btn pos-primary"
                     disabled={
-                      !selected.length || loading || !manage || composing
+                      !selected.length || loading || !manage || composing || !catalog.ready || !hasTemplates
                     }
                     onClick={() => setComposing(true)}
                   >
