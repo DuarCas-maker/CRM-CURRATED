@@ -23,7 +23,7 @@ export function ImportEmailAssessment({
   const n = (v: number) =>
     v.toLocaleString(locale === "es" ? "es-CO" : "en-US");
   return (
-    <div className="info-banner" role="status">
+    <div className="info-banner" role="status" style={{ display: "block" }}>
       <strong>
         {t(
           locale,
